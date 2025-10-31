@@ -38,7 +38,11 @@ class NERDataset(Dataset):
         label = self.labels[idx]
         
         # Tokenize và convert to indices
-        tokens = text.split()[:self.max_length]
+        if isinstance(text, str):
+            tokens = text.split()[:self.max_length]
+        else:
+            tokens = text[:self.max_length]  # text đã là list
+        
         token_ids = [self.word_to_idx.get(token, self.word_to_idx['<UNK>']) for token in tokens]
         
         # Convert labels to indices
@@ -127,8 +131,7 @@ class MedicalNERTrainer:
             # Auto-detect NER datasets
             data_dir = "data"
             possible_files = [
-                "ner_training_dataset_5k.csv",
-                "ner_training_dataset.csv"
+                "ner_training_dataset_processed.csv"
             ]
             
             csv_path = None
@@ -562,7 +565,11 @@ class MedicalNERTrainer:
         """Predict NER tags for text"""
         self.model.eval()
         
-        tokens = text.split()
+        if isinstance(text, str):
+            tokens = text.split()
+        else:
+            tokens = text  # text đã là list
+            
         token_ids = [self.word_to_idx.get(token, self.word_to_idx['<UNK>']) for token in tokens]
         
         # Prepare input
