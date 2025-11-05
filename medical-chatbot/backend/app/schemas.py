@@ -46,7 +46,7 @@ class MessageCreate(BaseModel):
     content: str = Field(..., min_length=1)
     message_type: MessageType = MessageType.TEXT
     chat_session_id: Optional[int] = None
-    metadata: Optional[Dict[str, Any]] = None
+    message_metadata: Optional[Dict[str, Any]] = None
 
 class MessageResponse(BaseModel):
     id: int
@@ -55,7 +55,7 @@ class MessageResponse(BaseModel):
     sender_type: SenderType
     intent: Optional[str] = None
     confidence: Optional[str] = None
-    metadata: Optional[Dict[str, Any]] = None
+    message_metadata: Optional[Dict[str, Any]] = None
     created_at: datetime
     
     class Config:

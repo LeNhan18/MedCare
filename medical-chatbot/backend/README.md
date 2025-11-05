@@ -16,8 +16,8 @@ FastAPI backend for Medical Chatbot application with AI integration.
 ### Prerequisites
 
 - Python 3.9+
-- PostgreSQL/MySQL (or SQLite for development)
-- Redis (for caching)
+- MySQL Server 8.0+
+- Redis (optional, for caching)
 
 ### Installation
 

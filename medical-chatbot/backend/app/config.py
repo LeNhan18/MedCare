@@ -13,15 +13,12 @@ class Settings(BaseSettings):
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = True
     
-    # Database
-    DATABASE_URL: str = "postgresql://medchatbot:medchatbot123@localhost:5432/medchatbot"
-    DATABASE_URL_SYNC: str = "postgresql://medchatbot:medchatbot123@localhost:5432/medchatbot"
-    
-    # Redis
-    REDIS_URL: str = "redis://localhost:6379"
+    # Database (MySQL) - Update password in .env file
+    DATABASE_URL: str = "mysql+aiomysql://root:nhan1811@localhost:3306/medchatbot"
+    DATABASE_URL_SYNC: str = "mysql+pymysql://root:nhan1811@localhost:3306/medchatbot"
     
     # Security
-    SECRET_KEY: str = "your-super-secret-key-change-in-production"
+    SECRET_KEY: str = "lethanhnhan-2025-medchatbot"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     

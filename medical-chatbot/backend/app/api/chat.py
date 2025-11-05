@@ -117,7 +117,7 @@ async def get_chat_session(
                 sender_type=msg.sender_type,
                 intent=msg.intent,
                 confidence=msg.confidence,
-                metadata=msg.metadata,
+                message_metadata=msg.message_metadata,
                 created_at=msg.created_at
             ))
         
@@ -162,7 +162,7 @@ async def send_message(
             content=message_data.content,
             message_type=message_data.message_type,
             sender_type="user",
-            metadata=message_data.metadata
+            message_metadata=message_data.message_metadata
         )
         
         db.add(user_message)
@@ -181,7 +181,7 @@ async def send_message(
             sender_type="bot",
             intent=ai_response.analysis.intent,
             confidence=str(ai_response.analysis.confidence),
-            metadata={
+            message_metadata={
                 "analysis": ai_response.analysis.dict(),
                 "suggestions": ai_response.suggestions,
                 "quick_replies": ai_response.quick_replies

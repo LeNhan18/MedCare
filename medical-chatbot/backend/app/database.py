@@ -1,19 +1,17 @@
 """
-Database configuration and models
+MySQL database configuration and models  
 """
 from sqlalchemy import create_engine, Column, Integer, String, Text, DateTime, Boolean, ForeignKey, JSON
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from datetime import datetime
-import asyncpg
-import asyncio
 
 from app.config import settings
 
 # Create engines
 engine = create_engine(settings.DATABASE_URL_SYNC)
-async_engine = create_async_engine(settings.DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://"))
+async_engine = create_async_engine(settings.DATABASE_URL)
 
 # Session makers
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -33,9 +31,7 @@ class User(Base):
     full_name = Column(String(200), nullable=False)
     hashed_password = Column(String(255), nullable=False)
     is_active = Column(Boolean, default=True)
-    is_verified = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     # Relationships
     chat_sessions = relationship("ChatSession", back_populates="user")
@@ -64,11 +60,11 @@ class Message(Base):
     chat_session_id = Column(Integer, ForeignKey("chat_sessions.id"), nullable=False)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     content = Column(Text, nullable=False)
-    message_type = Column(String(20), default="text")  # text, voice, image
-    sender_type = Column(String(20), default="user")   # user, bot
+    message_type = Column(String(20), default="text")
+    sender_type = Column(String(20), default="user")
     intent = Column(String(50), nullable=True)
     confidence = Column(String(10), nullable=True)
-    metadata = Column(JSON, nullable=True)
+    message_metadata = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     
     # Relationships
@@ -90,20 +86,6 @@ class Drug(Base):
     price_range = Column(String(100), nullable=True)
     availability = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-class MedicalKnowledge(Base):
-    """Medical knowledge base"""
-    __tablename__ = "medical_knowledge"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    category = Column(String(100), nullable=False)  # symptoms, diseases, treatments
-    title = Column(String(300), nullable=False)
-    content = Column(Text, nullable=False)
-    keywords = Column(JSON, nullable=True)
-    severity_level = Column(String(20), default="normal")  # low, normal, high, emergency
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 # Database dependency
 async def get_async_db():
@@ -126,47 +108,59 @@ async def init_db():
         async with async_engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         
-        print("✅ Database initialized successfully")
+        print("✅ Database tables created successfully")
         
-        # Insert sample data if needed
+        # Insert sample data
         await insert_sample_data()
         
     except Exception as e:
         print(f"❌ Database initialization failed: {e}")
+        print("Make sure MySQL is running and database 'medchatbot' exists")
 
 async def insert_sample_data():
-    """Insert sample medical data"""
+    """Insert sample drug data"""
     try:
         async with AsyncSessionLocal() as session:
             # Check if data exists
-            existing_drugs = await session.execute("SELECT COUNT(*) FROM drugs")
-            if existing_drugs.scalar() > 0:
+            result = await session.execute("SELECT COUNT(*) FROM drugs")
+            count = result.scalar()
+            
+            if count > 0:
+                print("ℹ️ Sample data already exists")
                 return
             
             # Sample drugs data
             sample_drugs = [
-                {
-                    "name": "Paracetamol",
-                    "generic_name": "Acetaminophen",
-                    "description": "Thuốc giảm đau, hạ sốt",
-                    "usage": "Giảm đau nhẹ đến vừa, hạ sốt",
-                    "dosage": "500mg-1g mỗi 4-6 giờ",
-                    "side_effects": "Hiếm khi có tác dụng phụ ở liều thông thường",
-                    "price_range": "2,000 - 5,000 VNĐ"
-                },
-                {
-                    "name": "Ibuprofen",
-                    "generic_name": "Ibuprofen",
-                    "description": "Thuốc chống viêm, giảm đau",
-                    "usage": "Giảm đau, chống viêm, hạ sốt",
-                    "dosage": "200-400mg mỗi 4-6 giờ",
-                    "side_effects": "Có thể gây đau dạ dày",
-                    "price_range": "3,000 - 8,000 VNĐ"
-                }
+                Drug(
+                    name="Paracetamol",
+                    generic_name="Acetaminophen",
+                    description="Thuốc giảm đau, hạ sốt",
+                    usage="Giảm đau nhẹ đến vừa, hạ sốt",
+                    dosage="500mg-1g mỗi 4-6 giờ",
+                    side_effects="Hiếm khi có tác dụng phụ ở liều thông thường",
+                    price_range="2,000 - 5,000 VNĐ"
+                ),
+                Drug(
+                    name="Ibuprofen",
+                    generic_name="Ibuprofen",
+                    description="Thuốc chống viêm, giảm đau",
+                    usage="Giảm đau, chống viêm, hạ sốt",
+                    dosage="200-400mg mỗi 4-6 giờ",
+                    side_effects="Có thể gây đau dạ dày",
+                    price_range="3,000 - 8,000 VNĐ"
+                ),
+                Drug(
+                    name="Vitamin C",
+                    generic_name="Ascorbic Acid",
+                    description="Vitamin tăng cường miễn dịch",
+                    usage="Bổ sung vitamin C, tăng sức đề kháng",
+                    dosage="500mg-1g mỗi ngày",
+                    side_effects="Đau bụng nếu dùng liều cao",
+                    price_range="1,000 - 3,000 VNĐ"
+                )
             ]
             
-            for drug_data in sample_drugs:
-                drug = Drug(**drug_data)
+            for drug in sample_drugs:
                 session.add(drug)
             
             await session.commit()
